@@ -30,3 +30,7 @@ fmt:
 # Run the graph and task tests
 test:
     cargo test -r --locked
+
+# Save the ADVIO walk to target/advio.rrd without opening a browser
+record:
+    cargo run -r -- --headless

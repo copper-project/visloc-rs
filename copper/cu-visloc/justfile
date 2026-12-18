@@ -31,6 +31,6 @@ fmt:
 test:
     cargo test -r --locked
 
-# Save the ADVIO walk to target/advio.rrd without opening a browser
+# Save the ADVIO walk to target/advio.rrd without opening a window
 record:
     cargo run -r -- --headless

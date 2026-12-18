@@ -9,6 +9,43 @@ single images localized in a COLMAP map, and people placed in the map, as
 Copper tasks, plus a EuRoC playback source and TUM trajectory sinks for
 running them on recorded data.
 
+## Replay a walk in Rerun
+
+[![Rerun showing the tracked phone video, estimated 3D path, landmarks and performance plots](advio-rerun.png)](advio-rerun.png)
+
+*Copper replay of ADVIO 02 (Cortés et al., ECCV 2018, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).*
+
+With Rust (rustup) and FFmpeg on your PATH, run these commands from the
+repository root or from `copper/cu-visloc`. Both use Rust 1.98. Cargo
+builds the native Rerun viewer on the first run.
+
+```sh
+cargo run -r
+```
+
+The Rerun desktop window opens on a one-minute walk through a shopping
+mall. The decoder reads the bundled video and the Copper graph streams
+results directly into the viewer in memory. No Rerun installation, camera
+or separate dataset download is needed.
+
+- **Camera** shows the phone video with green dots on tracked features.
+- **World** shows the estimated camera path in orange, the phone in yellow
+  and the current 3D landmarks in teal. Grid lines are five metres apart.
+  Drag to orbit and scroll to zoom.
+- **Plots** show the number of tracked features, speed in m/s and the time
+  spent processing each frame in Basalt in milliseconds.
+
+Press Space to pause the display, then scrub the timeline to inspect a
+frame. Close the window to stop the replay. The [Copper graph](sim.ron)
+feeds recorded IMU samples and camera frames into a native monocular
+Basalt session, which computes poses and tracks during playback.
+
+The [bundled recording](../../bindings/wasm/web/demo/README.md) is an
+excerpt from [ADVIO](https://github.com/AaltoVision/ADVIO), sequence 02,
+by S. Cortés, A. Solin, E. Rahtu and J. Kannala (ECCV 2018). The video and
+sensor data retain their [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+license.
+
 | task | Copper kind | inputs → outputs |
 |---|---|---|
 | `cu_visloc::tasks::BasaltVioTask` | `CuTask` | `ImuBatch`, `CameraFrame` → `VioPose` |

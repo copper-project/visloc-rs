@@ -16,10 +16,9 @@ running them on recorded data.
 *Copper replay of ADVIO 02 (Cortés et al., ECCV 2018, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).*
 
 With Rust (rustup) and FFmpeg on your PATH, run these commands from the
-repository root. The first build includes the Rerun web viewer.
+repository root or from `copper/cu-visloc`. Both use Rust 1.98. The first build includes the Rerun web viewer.
 
 ```sh
-cd copper/cu-visloc
 cargo run -r
 ```
 
@@ -67,8 +66,8 @@ driver task can produce them without depending on visloc.
 
 This crate is **not** a member of the root Cargo workspace (listed in the
 root `[workspace] exclude`; it declares its own `[workspace]`) and has its
-own `Cargo.lock`. Copper 1.4 needs Rust 1.98, newer than the repository-wide
-1.94 pin, so the crate pins its own toolchain (`rust-toolchain.toml`).
+own `Cargo.lock`. The repository pins Rust 1.98 for both workspaces to
+meet Copper 1.4’s compiler requirement.
 
 ## Build and test
 

@@ -1,0 +1,32 @@
+set positional-arguments
+
+default:
+    @just --list
+
+# Estimate a trajectory from a EuRoC sequence
+vio +args:
+    cargo run -r --example copper_euroc_vio -- "$@"
+
+# Run odometry and online mapping with loop closure
+slam +args:
+    cargo run -r --example copper_euroc_slam -- "$@"
+
+# Locate a EuRoC sequence in a saved map
+localize +args:
+    cargo run -r --example copper_euroc_map_localize -- "$@"
+
+# Detect people in one photo with YOLOX
+photo +args:
+    cargo run -r --features people --example copper_people_photo -- "$@"
+
+# Track people in a saved map during EuRoC playback
+people +args:
+    cargo run -r --features people --example copper_euroc_people -- "$@"
+
+# Format the Copper crate
+fmt:
+    cargo fmt
+
+# Run the graph and task tests
+test:
+    cargo test -r --locked

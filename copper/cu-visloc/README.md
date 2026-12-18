@@ -2,7 +2,7 @@
 
 [![Copper 1.4.0](https://img.shields.io/badge/Copper-1.4.0-b87333)](https://docs.rs/cu29/1.4.0/cu29/)
 
-Estimate a camera's motion from stereo images and inertial measurements.
+Estimate a camera's motion from images and inertial measurements.
 This example runs [visloc-rs](../../README.md)'s Basalt estimator inside a
 [Copper](https://github.com/copper-project/copper-rs) task graph.
 
@@ -11,29 +11,42 @@ This example runs [visloc-rs](../../README.md)'s Basalt estimator inside a
 *The visloc-rs estimator on a recorded walk with smart glasses.
 [Watch the browser demo](https://rsasaki0109.github.io/visloc-rs/slam/) by selecting **Watch a demo**.*
 
-## Run the simulation
+## Replay a walk in Rerun
 
-From the repository root, enter the standalone Copper workspace. With
-rustup installed, its toolchain file selects Rust 1.98 automatically.
+With Rust (rustup) and FFmpeg on your PATH, run these commands from the
+repository root. The first build includes the Rerun web viewer.
 
 ```sh
 cd copper/cu-visloc
 cargo run -r
 ```
 
-No camera, dataset or model download is needed. The [graph](sim.ron)
-feeds a stationary stereo pair at 20 Hz and an IMU at 200 Hz into
-`BasaltVioTask`. The terminal prints 30 poses and exits.
+A browser tab opens on a one-minute walk through a shopping mall. If it
+doesn't open, follow the local URL printed in the terminal. No Rerun
+installation, camera or separate dataset download is needed.
 
-```text
-Frame 00 | 135 observations | position (m) [0.00000, 0.00000, 0.00000]
-```
+- **Camera** shows the phone video with green dots on tracked features.
+- **World** shows the estimated camera path in orange, the phone in yellow
+  and the current 3D landmarks in teal. Drag to orbit and scroll to zoom.
+- **Plots** show the number of tracked features, speed in m/s and the time
+  spent processing each frame in Basalt in milliseconds.
 
-The position is the estimated displacement in metres. Some drift is
-expected even with a stationary rig. The simulation test checks that it
-stays within half a metre of the origin over the run.
+Scrub the timeline to inspect a frame. Press Ctrl+C in the terminal to
+stop the local viewer. The [Copper graph](sim.ron) feeds recorded IMU
+samples and camera frames to the native version of the browser demo's
+monocular Basalt session. It computes the poses and tracks during playback.
 
-## Try recorded data
+The [bundled recording](../../bindings/wasm/web/demo/README.md) is an
+excerpt from [ADVIO](https://github.com/AaltoVision/ADVIO), sequence 02,
+by S. Cortés, A. Solin, E. Rahtu and J. Kannala (ECCV 2018). The video and
+sensor data retain their [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+license.
+
+For a headless replay, run `just record`. This processes the same walk
+without real-time pacing and writes `target/advio.rrd` for later viewing in
+Rerun. Each run replaces the previous recording.
+
+## Try other recordings
 
 Run `just` here to list the recipes. For example, replace the dataset
 path below with your EuRoC sequence to write a TUM trajectory.
@@ -90,7 +103,7 @@ just test
 
 The tests run real Copper graphs (`#[copper_runtime]`):
 
-- `src/main.rs`: a synthetic static stereo rig → `BasaltVioTask` →
+- `tests/copper_graph.rs`: a synthetic static stereo rig → `BasaltVioTask` →
   a collecting sink. Every frame is estimated in the cycle it arrives, stays
   near the origin and is gravity-aligned. The threaded estimator gives the
   same poses as the inline one.

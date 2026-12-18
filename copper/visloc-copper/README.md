@@ -1,13 +1,59 @@
 # cu-visloc
 
-[Copper](https://github.com/copper-project/copper-rs) (`cu29`) tasks for
-visloc-rs: the repository's Basalt stereo-inertial VIO port
-(`pipelines/basalt`), the VIO with Basalt's online mapper (loop closure and
-global BA, the ROS 2 node's `mapper:=true`), map localization correcting
-the VIO into a saved map (the ROS 2 node's core, `pipelines/map-localize`),
-single images localized in a COLMAP map, and people placed in the map, as
-Copper tasks, plus a EuRoC playback source and TUM trajectory sinks for
-running them on recorded data.
+[![Copper 1.4.0](https://img.shields.io/badge/Copper-1.4.0-b87333)](https://docs.rs/cu29/1.4.0/cu29/)
+
+Estimate a camera's motion from stereo images and inertial measurements.
+This example runs [visloc-rs](../../README.md)'s Basalt estimator inside a
+[Copper](https://github.com/copper-project/copper-rs) task graph.
+
+[![Stereo views and estimated trajectories on the LaMAria city walk](../../docs/assets/hero_vislam_lamaria.gif)](https://rsasaki0109.github.io/visloc-rs/slam/)
+
+*The visloc-rs estimator on a recorded walk with smart glasses.
+[Watch the browser demo](https://rsasaki0109.github.io/visloc-rs/slam/) by selecting **Watch a demo**.*
+
+## Run the simulation
+
+From the repository root, enter the standalone Copper workspace. With
+rustup installed, its toolchain file selects Rust 1.98 automatically.
+
+```sh
+cd copper/visloc-copper
+cargo run -r
+```
+
+No camera, dataset or model download is needed. The [graph](sim.ron)
+feeds a stationary stereo pair at 20 Hz and an IMU at 200 Hz into
+`BasaltVioTask`. The terminal prints 30 poses and exits.
+
+```text
+Frame 00 | 135 observations | position (m) [0.00000, 0.00000, 0.00000]
+```
+
+The position is the estimated displacement in metres. Some drift is
+expected even with a stationary rig. The simulation test checks that it
+stays within half a metre of the origin over the run.
+
+## Try recorded data
+
+Run `just` here to list the recipes. For example, replace the dataset
+path below with your EuRoC sequence to write a TUM trajectory.
+
+```sh
+just vio --dataset /data/euroc/MH_01_easy --output trajectory.txt
+```
+
+| Recipe | What it does |
+| --- | --- |
+| [`just vio`](#run-on-euroc) | Estimate motion from a EuRoC recording |
+| [`just slam`](#online-mapper-slam-on-euroc) | Build a map and correct the trajectory with loop closure |
+| [`just localize`](#map-localization-on-euroc) | Find the camera in a saved map |
+| [`just photo`](#on-a-photo-with-yolox) | Detect people in a single image with YOLOX |
+| [`just people`](#the-whole-graph-on-euroc) | Place detections in a saved map during playback |
+
+The last two recipes enable the `people` feature and require ONNX Runtime
+and a YOLOX model. See [setup and sample commands](#on-a-photo-with-yolox).
+
+## Copper tasks
 
 | task | Copper kind | inputs → outputs |
 |---|---|---|
@@ -38,9 +84,8 @@ own `Cargo.lock`. Copper 1.4 needs Rust 1.98, newer than the repository-wide
 ## Build and test
 
 ```sh
-cd copper/visloc-copper
 cargo build --release
-cargo test
+just test
 ```
 
 The tests run real Copper graphs (`#[copper_runtime]`):
@@ -100,7 +145,7 @@ The tests run real Copper graphs (`#[copper_runtime]`):
 ## Run on EuRoC
 
 ```sh
-cargo run --release --example copper_euroc_vio -- \
+just vio \
     --dataset /data/euroc/MH_01_easy --output mh01_copper.txt
 ```
 
@@ -129,7 +174,7 @@ cargo run --release --features basalt-lm-workspace-reuse \
     --out-dir runs/mh01_slam --save-map runs/mh01_map
 # MH_02 localized in it:
 cd copper/visloc-copper
-cargo run --release --example copper_euroc_map_localize -- \
+just localize \
     --dataset $D/MH_02_easy --map ../../runs/mh01_map --output mh02_map.txt
 ```
 
@@ -171,7 +216,7 @@ odometry and the live map-frame poses; when the graph stops, the mapper's
 final global optimization and the loop-closed trajectory.
 
 ```sh
-cargo run --release --example copper_euroc_slam -- \
+just slam \
     --dataset /data/euroc/MH_01_easy \
     --output vio.txt --map-output map_poses.txt --final-output slam.txt
 ```
@@ -402,7 +447,7 @@ model on the colour photo for comparison (`CameraFrame` is grayscale):
 # yolox_nano.onnx: https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx
 # (sha256 in docs/object_tracking.md)
 ORT_DYLIB_PATH=/path/to/libonnxruntime.so \
-cargo run --release --features people --example copper_people_photo -- \
+just photo \
     --model yolox_nano.onnx --image photo.png --focal-px 870 --camera-height-m 1.5
 ```
 
@@ -438,7 +483,7 @@ by default):
 
 ```sh
 ORT_DYLIB_PATH=/path/to/libonnxruntime.so \
-cargo run --release --features people --example copper_euroc_people -- \
+just people \
     --dataset $D/MH_02_easy --map ../../runs/mh01_map --model yolox_nano.onnx \
     --threaded --output mh02_map.txt --people-output people.csv
 ```

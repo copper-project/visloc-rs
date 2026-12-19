@@ -2,6 +2,7 @@
 mod advio;
 mod native;
 mod viewer;
+use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use advio::{Advio, Recording};
@@ -41,6 +42,8 @@ pub struct PhoneVio {
     // gives process exclusive access, so get_mut never needs to lock.
     session: std::sync::Mutex<Session>,
     #[reflect(ignore)]
+    trace: Option<std::io::BufWriter<std::fs::File>>,
+    #[reflect(ignore)]
     rig: visloc_wasm::vio::PhoneRig,
 }
 
@@ -55,9 +58,21 @@ impl CuTask for PhoneVio {
         let rig = Recording::load()?.rig()?;
         let session = Session::new(rig.clone(), vec![]).map_err(CuError::from)?;
         Ok(Self {
+            trace: std::env::var_os("VISLOC_TRACE")
+                .map(std::fs::File::create)
+                .transpose()
+                .map_err(|e| CuError::from(e.to_string()))?
+                .map(std::io::BufWriter::new),
             session: session.into(),
             rig,
         })
+    }
+
+    fn stop(&mut self, _: &CuContext) -> CuResult<()> {
+        if let Some(trace) = &mut self.trace {
+            trace.flush().map_err(|e| CuError::from(e.to_string()))?;
+        }
+        Ok(())
     }
 
     fn process(
@@ -79,6 +94,16 @@ impl CuTask for PhoneVio {
             .process(frame.stamp_ns, &frame.pixels)
             .map_err(CuError::from)?;
         let latency_ms = start.elapsed().as_secs_f64() * 1000.;
+        if let Some(trace) = &mut self.trace {
+            let p = update.camera_to_world.translation;
+            let q = update.camera_to_world.rotation.coords;
+            writeln!(
+                trace,
+                "{} {} {} {} {} {} {} {} {}",
+                frame.stamp_ns, p.x, p.y, p.z, q.x, q.y, q.z, q.w, update.resets
+            )
+            .map_err(|e| CuError::from(e.to_string()))?;
+        }
         let tracks = update
             .tracks
             .iter()

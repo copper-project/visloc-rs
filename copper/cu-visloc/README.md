@@ -12,7 +12,7 @@ This example runs [visloc-rs](../../README.md)'s Basalt estimator inside a
 
 ## Replay a walk in Rerun
 
-[![Rerun showing the tracked phone video, estimated 3D path, landmarks and performance plots](advio-rerun.png)](advio-rerun.png)
+[![Rerun showing the tracked phone video, estimated 3D path, landmarks and performance plots](advio-rerun.gif)](advio-rerun.png)
 
 *Copper replay of ADVIO 02 (Cortés et al., ECCV 2018, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).*
 

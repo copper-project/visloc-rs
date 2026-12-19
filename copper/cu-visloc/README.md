@@ -748,3 +748,20 @@ in metres (x y z), rotation quaternion (x y z w), and cumulative resets.
 An exact match checks every emitted pose. Investigate differences against a
 repeat of the reference run before attributing them to the change. Leave
 `VISLOC_TRACE` unset for timing runs to avoid file I/O in the estimator.
+
+### Sensor timing in the phone graph
+
+The application loads the dataset once. Two source tasks share the same
+immutable recording and advance one exposure per Copper iteration. The
+camera stamps the exposure on the message (`Tov::Time`). The IMU stamps
+the batch interval and keeps the individual sample times for integration.
+Both use nanoseconds from the same dataset clock. Wall-clock pacing affects
+only when the application runs an iteration.
+
+The estimator receives the calibrated rig as a resource. It consumes IMU
+samples even on iterations without an image. A camera message must arrive
+in increasing exposure order with IMU coverage through that exposure.
+Replay includes the first sample at or after exposure. Live sources need
+clock synchronization and a bounded aligner if images can arrive earlier.
+The pose carries the exposure time so the viewer can use sensor time even
+when processing takes longer than a frame period.

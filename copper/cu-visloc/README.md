@@ -730,3 +730,21 @@ replay takes the feedback from the log.
 Every task is `Send + Sync` (checked at compile time), as cu29's `reflect`
 feature (used by Copper's monitors and debugger, and by `cu29-export`)
 requires.
+
+### Check the ADVIO trajectory across a change
+
+From this directory, run the first command on the reference commit and the
+second on the candidate, with the same toolchain, machine and thread settings.
+Each headless run also replaces `target/advio.rrd`.
+
+```sh
+VISLOC_TRACE=target/reference.txt cargo run --locked -r -- --headless
+VISLOC_TRACE=target/candidate.txt cargo run --locked -r -- --headless
+test "$(wc -l < target/reference.txt)" -eq 1801 && cmp target/{reference,candidate}.txt
+```
+
+Each row contains exposure time in nanoseconds, camera-to-world translation
+in metres (x y z), rotation quaternion (x y z w), and cumulative resets.
+An exact match checks every emitted pose. Investigate differences against a
+repeat of the reference run before attributing them to the change. Leave
+`VISLOC_TRACE` unset for timing runs to avoid file I/O in the estimator.
